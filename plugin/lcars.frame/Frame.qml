@@ -1062,14 +1062,6 @@ Item {
             height: Math.max(0, parent.height - root.th - root.bh)
             color: "#5b0713"
 
-            Image {
-              anchors.fill: parent
-              source: Qt.resolvedUrl("graphics/red-alert.svg")
-              fillMode: Image.Stretch
-              smooth: true
-              mipmap: true
-            }
-
             MouseArea {
               anchors.fill: parent
               acceptedButtons: Qt.AllButtons
@@ -1078,27 +1070,31 @@ Item {
               onWheel: function(wheel) { wheel.accepted = true }
             }
 
-            Rectangle {
-              visible: root.awaitingAlertUnlock || root.alertError !== ""
-              anchors.horizontalCenter: parent.horizontalCenter
-              anchors.bottom: parent.bottom
-              anchors.bottomMargin: 20
-              width: Math.min(parent.width - 32, 560)
-              height: alertStatusText.implicitHeight + 16
-              color: "#10080a"
-              border.color: "#ff0000"
-              border.width: 2
-              radius: 4
+            Column {
+              anchors.centerIn: parent
+              width: parent.width
+              spacing: 20
+
+              Image {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: alertCurtain.width * 0.72
+                height: alertCurtain.height * 0.72
+                source: Qt.resolvedUrl("graphics/red-alert.svg")
+                sourceSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio), Math.ceil(height * Screen.devicePixelRatio))
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+              }
 
               Text {
-                id: alertStatusText
-                anchors.fill: parent
-                anchors.margins: 8
+                width: parent.width * 0.9
+                anchors.horizontalCenter: parent.horizontalCenter
                 textFormat: Text.PlainText
                 horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
                 wrapMode: Text.Wrap
-                text: root.awaitingAlertUnlock ? "AUTHENTICATE TO RESTORE NORMAL OPERATIONS" : root.alertError
+                text: root.awaitingAlertUnlock ? "AUTHENTICATE TO RESTORE NORMAL OPERATIONS"
+                  : root.alertError !== "" ? root.alertError
+                  : "ALL STATIONS STANDBY"
                 color: "#fff0f2"
                 font.family: root.face
                 font.pixelSize: 15
@@ -1249,6 +1245,7 @@ Item {
             height: width * 148 / 252
             z: 1
             source: Qt.resolvedUrl("graphics/red-alert.svg")
+            sourceSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio), Math.ceil(height * Screen.devicePixelRatio))
             fillMode: Image.PreserveAspectFit
             smooth: true
             mipmap: true

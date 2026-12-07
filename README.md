@@ -54,10 +54,10 @@ display name, so user-specific IDs are not included here.
 
 The bottom-left shield graphic switches to a red-and-white palette, selects
 the laptop's workspace 01 and a new empty workspace on each external display,
-and fills blocked app areas with the original transparent red alert graphic.
-Pressing it again invokes Omarchy's lock screen; the previous per-display
-workspaces are restored only after the session is unlocked. No show audio is
-included or played.
+and covers blocked app areas with a centered transparent red-alert shield and
+white status text. Pressing it again invokes Omarchy's lock screen; the previous
+per-display workspaces are restored only after the session is unlocked. No show
+audio is included or played.
 
 ## Contents and attribution
 

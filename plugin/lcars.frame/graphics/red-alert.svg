@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="252" height="148" viewBox="44 76 252 148">
   <path d="M74 82 H266 L290 106 V194 L266 218 H74 L50 194 V106 Z"
-        fill="none" stroke="#ff0000" stroke-width="3" stroke-linejoin="round"/>
+        fill="none" stroke="#ff0000" stroke-width="6" stroke-linejoin="round"/>
 
   <g fill="none" stroke-width="2" stroke-linecap="round">
     <path d="M95 88 H245" stroke="#ff0000"/>
@@ -31,6 +31,6 @@
 
   <g fill="#ff0000" font-family="sans-serif" font-weight="900" text-anchor="middle">
     <text x="170" y="146" font-size="29" letter-spacing="2">ALERT</text>
-    <text x="170" y="171" font-size="14" font-weight="800" letter-spacing="1.1">CONDITION RED</text>
+    <text x="170" y="171" font-size="16" font-weight="800" letter-spacing="1.1">CONDITION RED</text>
   </g>
 </svg>
