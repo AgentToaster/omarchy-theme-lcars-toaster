@@ -1228,7 +1228,7 @@ Item {
               Text {
                 anchors.centerIn: parent
                 textFormat: Text.PlainText
-                text: "󰅶"
+                text: root.coffeeOn ? "" : "󰅶"
                 color: root.coffeeOn || coffeeMouseArea.containsMouse ? root.cO : "black"
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 22
