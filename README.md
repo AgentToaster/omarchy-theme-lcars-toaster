@@ -40,6 +40,15 @@ The screensaver needs `mpv`, `socat`, and `jq`; regenerating its video also
 needs Chromium and `ffmpeg`. The theme includes no wallpaper assets; Omarchy
 generates a background from the palette.
 
+## Frame controls
+
+The top-band `POWER` button opens Omarchy's system menu; `BAT` opens the
+default battery/power panel, while volume and network open their standard
+panels. `VPN` opens an installed WireGuard plugin and is red when disconnected
+or blue when connected. `COPILOT` opens an installed GitHub Copilot plugin and
+sits just left of the stardate. The plugin IDs are discovered locally by
+display name, so user-specific IDs are not included here.
+
 ## Contents and attribution
 
 - `colors.toml`, `hyprland.lua`, `foot.ini`, and `plugin/lcars.frame/` are from

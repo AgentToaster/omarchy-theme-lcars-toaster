@@ -147,6 +147,9 @@ Item {
   property string batteryState: ""
   property string netText: "…"
   property bool online: true
+  property bool vpnConnected: false
+  property string vpnPluginId: ""
+  property string copilotPluginId: ""
 
   Process {
     id: sysProc
@@ -163,7 +166,52 @@ Item {
     running: root.active
     onTriggered: if (!sysProc.running) sysProc.running = true
   }
+  Process {
+    id: vpnStatusProc
+    command: ["wg", "show", "interfaces"]
+    stdout: StdioCollector { id: vpnStatusOutput; waitForEnd: true }
+    onExited: function(exitCode) {
+      root.vpnConnected = exitCode === 0 && String(vpnStatusOutput.text || "").trim().length > 0
+    }
+  }
+  Timer {
+    interval: 5000; repeat: true; triggeredOnStart: true
+    running: root.active
+    onTriggered: if (!vpnStatusProc.running) vpnStatusProc.running = true
+  }
+  Process {
+    id: pluginCatalogProc
+    command: ["omarchy", "plugin", "list", "--json"]
+    stdout: StdioCollector { id: pluginCatalogOutput; waitForEnd: true }
+    onExited: function(exitCode) {
+      if (exitCode !== 0) return
+      var raw = String(pluginCatalogOutput.text || "").trim()
+      if (raw.length === 0 || raw.length > 200000) return
+
+      var plugins
+      try {
+        plugins = JSON.parse(raw)
+      } catch (error) {
+        console.warn("LCARS Toaster could not read the shell plugin list")
+        return
+      }
+      if (!Array.isArray(plugins) || plugins.length > 512) return
+
+      for (var i = 0; i < plugins.length; i++) {
+        var plugin = plugins[i]
+        if (!plugin || typeof plugin.id !== "string" || typeof plugin.name !== "string") continue
+        if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(plugin.id)) continue
+        if (plugin.name === "WireGuard") root.vpnPluginId = plugin.id
+        if (plugin.name === "GitHub Copilot") root.copilotPluginId = plugin.id
+      }
+    }
+  }
+  Component.onCompleted: pluginCatalogProc.running = true
   function refreshSys() { if (!sysProc.running) sysProc.running = true }
+  function togglePanel(pluginId) {
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(pluginId || "")) return
+    Quickshell.execDetached(["omarchy-shell", "shell", "toggle", pluginId])
+  }
 
   function parseSys(t) {
     var l = String(t).split("\n")
@@ -183,11 +231,6 @@ Item {
 
   function setVolume(delta) {
     Quickshell.execDetached(["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", (Math.abs(delta) + "%" + (delta > 0 ? "+" : "-"))])
-    volTimer.restart()
-  }
-  function toggleMute() {
-    root.beep("workspace")
-    Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
     volTimer.restart()
   }
   Timer { id: volTimer; interval: 120; onTriggered: root.refreshSys() }
@@ -428,14 +471,20 @@ Item {
               Layout.preferredHeight: root.sh; Layout.preferredWidth: Math.max(90, netProbe.implicitWidth + 24)
               base: root.online ? root.cI : root.cR
               label: root.netText
-              onClicked: root.menu("root")
+              onClicked: root.togglePanel("omarchy.network")
               Label { id: netProbe; visible: false; text: root.netText }
+            }
+            Block {
+              Layout.preferredHeight: root.sh; Layout.preferredWidth: 76
+              base: root.vpnConnected ? root.cI : root.cR
+              label: "VPN"
+              onClicked: root.togglePanel(root.vpnPluginId)
             }
             Block {
               Layout.preferredHeight: root.sh; Layout.preferredWidth: 90
               base: root.muted ? root.cR : root.cV
               label: root.volume < 0 ? "NO AUDIO" : root.muted ? "MUTED" : "VOL " + root.volume
-              onClicked: root.toggleMute()
+              onClicked: root.togglePanel("omarchy.audio")
               onScrolled: function(delta) { root.setVolume(delta * 5) }
             }
             Block {
@@ -443,7 +492,7 @@ Item {
               Layout.preferredHeight: root.sh; Layout.preferredWidth: 90
               base: root.battery <= 15 && root.batteryState !== "Charging" ? root.cR : root.cY
               label: (root.batteryState === "Charging" ? "CHG " : "BAT ") + root.battery + "%"
-              clickable: false
+              onClicked: root.togglePanel("omarchy.power")
             }
             Block {
               Layout.preferredHeight: root.sh; Layout.preferredWidth: 70
@@ -523,6 +572,12 @@ Item {
             Block { Layout.preferredWidth: 90; Layout.preferredHeight: root.sh; base: root.cI; label: "APPS"; onClicked: root.launch(["omarchy-shell", "omarchy.dock", "apps"]) }
             Block { Layout.preferredWidth: 90; Layout.preferredHeight: root.sh; base: root.cY; label: "SYSTEM"; onClicked: root.launch(["omarchy", "launch", "about"]) }
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: root.sh; color: root.cO; opacity: 0.85 }
+            Block {
+              Layout.preferredWidth: 110; Layout.preferredHeight: root.sh
+              base: root.cI
+              label: "COPILOT"
+              onClicked: root.togglePanel(root.copilotPluginId)
+            }
             Text {
               textFormat: Text.PlainText
               Layout.preferredHeight: root.sh
