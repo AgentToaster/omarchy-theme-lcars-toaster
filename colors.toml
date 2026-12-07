@@ -1,0 +1,35 @@
+# LCARS: black field, orange/peach/lavender panels, ice-blue readouts.
+mode = "dark"
+
+accent = "#ff9900"
+selection = "#3d2b4a"
+muted = "#664466"
+
+background = "#000000"
+dark_background = "#000000"
+darker_background = "#000000"
+lighter_background = "#111018"
+
+foreground = "#ffcc99"
+dark_foreground = "#cc9966"
+light_foreground = "#ffddbb"
+bright_foreground = "#fff0dd"
+
+red = "#cc4444"
+yellow = "#ffcc66"
+orange = "#ff9900"
+green = "#99cc66"
+cyan = "#99ccff"
+blue = "#9999ff"
+magenta = "#cc99cc"
+brown = "#996644"
+
+bright_red = "#ff5555"
+bright_yellow = "#ffdd88"
+bright_green = "#bbee88"
+bright_cyan = "#bbddff"
+bright_blue = "#bbbbff"
+bright_magenta = "#ddaadd"
+
+hyprland_active_border = "rgba(ff9900ee) rgba(cc99ccee) 45deg"
+hyprland_inactive_border = "rgba(664466aa)"
