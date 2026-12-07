@@ -1237,48 +1237,54 @@ Item {
             }
           }
 
-          Image {
-            id: redAlertButton
+          Rectangle {
+            id: redAlertButtonPlate
             x: 8
             y: parent.height - root.bh - height
             width: root.lw - 16
             height: width * 148 / 252
             z: 1
-            source: Qt.resolvedUrl("graphics/red-alert.svg")
-            sourceSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio), Math.ceil(height * Screen.devicePixelRatio))
-            fillMode: Image.PreserveAspectFit
-            smooth: true
-            mipmap: true
+            color: root.cDim
 
-            Rectangle {
-              visible: root.alertError !== "" && !root.redAlert
-              anchors.centerIn: parent
-              width: alertButtonError.implicitWidth + 12
-              height: alertButtonError.implicitHeight + 8
-              color: "#10080a"
-              border.color: "#ff0000"
-              radius: 2
-              Text {
-                id: alertButtonError
-                anchors.centerIn: parent
-                textFormat: Text.PlainText
-                text: "ALERT ERROR"
-                color: "#fff0f2"
-                font.family: root.face
-                font.pixelSize: 10
-                font.bold: true
-              }
-            }
-
-            MouseArea {
-              id: redAlertButtonArea
+            Image {
+              id: redAlertButton
               anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              acceptedButtons: Qt.LeftButton
-              onEntered: redAlertButton.opacity = 0.72
-              onExited: redAlertButton.opacity = 1
-              onClicked: root.redAlert ? root.requestAlertExit() : root.startRedAlert()
+              source: Qt.resolvedUrl("graphics/red-alert.svg")
+              sourceSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio), Math.ceil(height * Screen.devicePixelRatio))
+              fillMode: Image.PreserveAspectFit
+              smooth: true
+              mipmap: true
+
+              Rectangle {
+                visible: root.alertError !== "" && !root.redAlert
+                anchors.centerIn: parent
+                width: alertButtonError.implicitWidth + 12
+                height: alertButtonError.implicitHeight + 8
+                color: "#10080a"
+                border.color: "#ff0000"
+                radius: 2
+                Text {
+                  id: alertButtonError
+                  anchors.centerIn: parent
+                  textFormat: Text.PlainText
+                  text: "ALERT ERROR"
+                  color: "#fff0f2"
+                  font.family: root.face
+                  font.pixelSize: 10
+                  font.bold: true
+                }
+              }
+
+              MouseArea {
+                id: redAlertButtonArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton
+                onEntered: redAlertButton.opacity = 0.72
+                onExited: redAlertButton.opacity = 1
+                onClicked: root.redAlert ? root.requestAlertExit() : root.startRedAlert()
+              }
             }
           }
         }
