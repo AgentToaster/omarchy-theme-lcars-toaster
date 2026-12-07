@@ -43,6 +43,7 @@ Item {
   readonly property int th: sh + ir
   readonly property int bh: sh + ir
   readonly property int rz: sh + 2       // reserved by the top/bottom bands
+  readonly property int workspaceSlots: 10
 
   // ---- Theme gate ---------------------------------------------------------
   FileView {
@@ -55,6 +56,27 @@ Item {
   }
   // theme-set may replace the file rather than write it; poll as a backstop.
   Timer { interval: 3000; running: true; repeat: true; onTriggered: themeFile.reload() }
+
+  property var workspaceBlocks: ({})
+  function readWorkspaceBlocks(text) {
+    var next = {}
+    var lines = String(text || "").split("\n")
+    for (var i = 0; i < lines.length; i++) {
+      var fields = lines[i].split("\t")
+      var block = parseInt(fields[0], 10)
+      if (fields.length >= 3 && fields[1] !== "" && Number.isFinite(block) && block >= 0)
+        next[fields[1]] = block
+    }
+    workspaceBlocks = next
+  }
+  FileView {
+    path: (Quickshell.env("XDG_STATE_HOME") || root.home + "/.local/state") + "/omarchy/monitors/workspaces"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.readWorkspaceBlocks(text())
+    onLoadFailed: root.readWorkspaceBlocks("")
+  }
 
   // ---- Actions ------------------------------------------------------------
   function beep(name) {
@@ -328,6 +350,15 @@ Item {
         readonly property var monitor: Hyprland.monitorFor(modelData)
         readonly property int wsId: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1
 
+        function blockOf(id) {
+          return Math.floor((id - 1) / root.workspaceSlots)
+        }
+        readonly property int workspaceBlock: {
+          var block = root.workspaceBlocks[scr.monitor ? scr.monitor.name : ""]
+          if (block !== undefined) return block
+          return scr.wsId > 0 ? scr.blockOf(scr.wsId) : 0
+        }
+
         // Windows on this screen's workspace, left to right, top to bottom.
         readonly property var wins: {
           var out = []
@@ -345,14 +376,24 @@ Item {
           return out
         }
 
-        // Workspace ids for the column: 1-5 always, plus any other that exists.
+        // Show this monitor's workspaces, plus any that have moved onto it.
         readonly property var wsIds: {
-          var ids = [1, 2, 3, 4, 5]
+          var base = scr.workspaceBlock * root.workspaceSlots
+          var ids = [base + 1, base + 2, base + 3, base + 4, base + 5]
+          var guests = []
           var ws = Hyprland.workspaces.values
-          for (var i = 0; i < ws.length; i++)
-            if (ws[i].id > 0 && ids.indexOf(ws[i].id) === -1) ids.push(ws[i].id)
+          for (var i = 0; i < ws.length; i++) {
+            var id = ws[i].id
+            if (id <= 0) continue
+            if (scr.blockOf(id) === scr.workspaceBlock) {
+              if (ids.indexOf(id) === -1) ids.push(id)
+            } else if (ws[i].monitor && scr.monitor && ws[i].monitor.name === scr.monitor.name) {
+              guests.push(id)
+            }
+          }
           ids.sort(function(a, b) { return a - b })
-          return ids
+          guests.sort(function(a, b) { return a - b })
+          return ids.concat(guests)
         }
 
         function wsInfo(id) {
