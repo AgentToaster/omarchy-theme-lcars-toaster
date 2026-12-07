@@ -16,6 +16,8 @@ Item {
   property var manifest: null
 
   readonly property string home: Quickshell.env("HOME")
+  readonly property string userName: Quickshell.env("USER") || Quickshell.env("LOGNAME") || ""
+  property string computerName: ""
   property string themeName: ""
   readonly property bool active: themeName === "lcars-toaster"
 
@@ -44,6 +46,24 @@ Item {
   readonly property int bh: sh + ir
   readonly property int rz: sh + 2       // reserved by the top/bottom bands
   readonly property int workspaceSlots: 10
+
+  Process {
+    id: computerNameProc
+    command: ["hostname"]
+    stdout: StdioCollector { id: computerNameOutput; waitForEnd: true }
+    onExited: function(exitCode) {
+      if (exitCode !== 0) {
+        console.warn("LCARS Toaster could not read the computer name")
+        return
+      }
+      var name = String(computerNameOutput.text || "").trim()
+      if (name.length === 0) {
+        console.warn("LCARS Toaster received an empty computer name")
+        return
+      }
+      root.computerName = name
+    }
+  }
 
   // ---- Theme gate ---------------------------------------------------------
   FileView {
@@ -228,7 +248,10 @@ Item {
       }
     }
   }
-  Component.onCompleted: pluginCatalogProc.running = true
+  Component.onCompleted: {
+    pluginCatalogProc.running = true
+    computerNameProc.running = true
+  }
   function refreshSys() { if (!sysProc.running) sysProc.running = true }
   function togglePanel(pluginId) {
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(pluginId || "")) return
@@ -454,9 +477,14 @@ Item {
             }
           }
           Label {
-            x: 10; width: root.lw - 20; y: root.th - 19
+            x: 30; width: root.lw - 40; y: 1
             horizontalAlignment: Text.AlignRight
-            text: "LCARS " + String(scr.wsId).padStart(2, "0") + "-" + root.clock.replace(":", "")
+            text: root.userName.toUpperCase()
+          }
+          Label {
+            x: 30; width: root.lw - 40; y: 19
+            horizontalAlignment: Text.AlignRight
+            text: root.computerName.toUpperCase()
           }
           // Heartbeat: a small light that breathes so the frame reads as live.
           Rectangle {
