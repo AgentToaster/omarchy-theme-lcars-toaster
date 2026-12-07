@@ -1062,6 +1062,14 @@ Item {
             height: Math.max(0, parent.height - root.th - root.bh)
             color: "#5b0713"
 
+            Image {
+              anchors.fill: parent
+              source: Qt.resolvedUrl("graphics/red-alert.svg")
+              fillMode: Image.Stretch
+              smooth: true
+              mipmap: true
+            }
+
             MouseArea {
               anchors.fill: parent
               acceptedButtons: Qt.AllButtons
@@ -1071,41 +1079,31 @@ Item {
             }
 
             Rectangle {
-              width: Math.max(240, Math.min(540, parent.width - 64))
-              height: 320
-              anchors.centerIn: parent
+              visible: root.awaitingAlertUnlock || root.alertError !== ""
+              anchors.horizontalCenter: parent.horizontalCenter
+              anchors.bottom: parent.bottom
+              anchors.bottomMargin: 20
+              width: Math.min(parent.width - 32, 560)
+              height: alertStatusText.implicitHeight + 16
               color: "#10080a"
               border.color: "#ff0000"
-              border.width: 5
+              border.width: 2
+              radius: 4
 
-              Column {
+              Text {
+                id: alertStatusText
                 anchors.fill: parent
-                anchors.margins: 18
-                spacing: 6
-
-                Image {
-                  width: parent.width
-                  height: 252
-                  source: Qt.resolvedUrl("graphics/red-alert.svg")
-                  fillMode: Image.PreserveAspectFit
-                  smooth: true
-                  mipmap: true
-                }
-
-                Text {
-                  textFormat: Text.PlainText
-                  width: parent.width
-                  horizontalAlignment: Text.AlignHCenter
-                  wrapMode: Text.Wrap
-                  text: root.awaitingAlertUnlock ? "AUTHENTICATE TO RESTORE NORMAL OPERATIONS"
-                    : root.alertError !== "" ? root.alertError
-                    : "ALL STATIONS STANDBY"
-                  color: "#fff0f2"
-                  font.family: root.face
-                  font.pixelSize: 15
-                  font.bold: true
-                  font.letterSpacing: 0.8
-                }
+                anchors.margins: 8
+                textFormat: Text.PlainText
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                wrapMode: Text.Wrap
+                text: root.awaitingAlertUnlock ? "AUTHENTICATE TO RESTORE NORMAL OPERATIONS" : root.alertError
+                color: "#fff0f2"
+                font.family: root.face
+                font.pixelSize: 15
+                font.bold: true
+                font.letterSpacing: 0.8
               }
             }
           }
@@ -1243,51 +1241,46 @@ Item {
             }
           }
 
-          Rectangle {
+          Image {
             id: redAlertButton
-            property color base: root.redAlert ? "#fff0f2" : "#b20d24"
             x: 8
             y: parent.height - root.bh - height
             width: root.lw - 16
-            height: 18
+            height: width * 148 / 252
             z: 1
-            color: redAlertButtonArea.containsMouse ? Qt.lighter(base, 1.12) : base
-            border.color: root.redAlert ? "#b20d24" : "#fff0f2"
-            border.width: 1
+            source: Qt.resolvedUrl("graphics/red-alert.svg")
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            mipmap: true
 
-            Repeater {
-              model: root.redAlert ? 3 : 1
-              delegate: Rectangle {
-                required property int index
-                x: 4 + index * 6
-                y: 4
-                width: 4
-                height: 10
-                color: root.redAlert ? "#b20d24" : "#fff0f2"
+            Rectangle {
+              visible: root.alertError !== "" && !root.redAlert
+              anchors.centerIn: parent
+              width: alertButtonError.implicitWidth + 12
+              height: alertButtonError.implicitHeight + 8
+              color: "#10080a"
+              border.color: "#ff0000"
+              radius: 2
+              Text {
+                id: alertButtonError
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: "ALERT ERROR"
+                color: "#fff0f2"
+                font.family: root.face
+                font.pixelSize: 10
+                font.bold: true
               }
             }
-            Text {
-              anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
-              anchors.leftMargin: 25
-              anchors.rightMargin: 3
-              textFormat: Text.PlainText
-              elide: Text.ElideRight
-              text: root.alertError !== "" ? "ALERT ERROR"
-                : root.awaitingAlertUnlock ? "AUTH TO EXIT"
-                : root.redAlert ? "ALERT CONDITION RED" : "RED ALERT"
-              color: root.redAlert ? "#b20d24" : "#fff0f2"
-              font.family: root.face
-              font.pixelSize: 9
-              font.bold: true
-              font.letterSpacing: 0.3
-              verticalAlignment: Text.AlignVCenter
-            }
+
             MouseArea {
               id: redAlertButtonArea
               anchors.fill: parent
               hoverEnabled: true
               cursorShape: Qt.PointingHandCursor
               acceptedButtons: Qt.LeftButton
+              onEntered: redAlertButton.opacity = 0.72
+              onExited: redAlertButton.opacity = 1
               onClicked: root.redAlert ? root.requestAlertExit() : root.startRedAlert()
             }
           }

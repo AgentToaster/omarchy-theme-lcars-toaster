@@ -52,9 +52,9 @@ or blue when connected. `COPILOT` opens an installed GitHub Copilot plugin and
 sits just left of the stardate. The plugin IDs are discovered locally by
 display name, so user-specific IDs are not included here.
 
-The bottom-left `RED ALERT` control switches to a red-and-white palette,
-selects the laptop's workspace 01 and a new empty workspace on each external
-display, and covers app content with an original LCARS-inspired alert panel.
+The bottom-left shield graphic switches to a red-and-white palette, selects
+the laptop's workspace 01 and a new empty workspace on each external display,
+and fills blocked app areas with the original transparent red alert graphic.
 Pressing it again invokes Omarchy's lock screen; the previous per-display
 workspaces are restored only after the session is unlocked. No show audio is
 included or played.

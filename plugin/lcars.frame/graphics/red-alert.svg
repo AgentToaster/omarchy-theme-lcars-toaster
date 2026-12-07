@@ -27,29 +27,6 @@
     <path d="M248 136 V164" stroke="#a60000"/>
     <path d="M238 140 V160" stroke="#850000"/>
 
-    <path d="M250 110 L260 120" stroke="#850000"/>
-    <path d="M255 105 L265 115" stroke="#a60000"/>
-    <path d="M260 100 L270 110" stroke="#c40000"/>
-    <path d="M265 95 L275 105" stroke="#df0000"/>
-    <path d="M270 90 L280 100" stroke="#ff0000"/>
-
-    <path d="M72 90 L62 100" stroke="#ff0000"/>
-    <path d="M77 95 L67 105" stroke="#df0000"/>
-    <path d="M82 100 L72 110" stroke="#c40000"/>
-    <path d="M87 105 L77 115" stroke="#a60000"/>
-    <path d="M92 110 L82 120" stroke="#850000"/>
-
-    <path d="M250 190 L260 180" stroke="#850000"/>
-    <path d="M255 195 L265 185" stroke="#a60000"/>
-    <path d="M260 200 L270 190" stroke="#c40000"/>
-    <path d="M265 205 L275 195" stroke="#df0000"/>
-    <path d="M270 210 L280 200" stroke="#ff0000"/>
-
-    <path d="M72 210 L62 200" stroke="#ff0000"/>
-    <path d="M77 205 L67 195" stroke="#df0000"/>
-    <path d="M82 200 L72 190" stroke="#c40000"/>
-    <path d="M87 195 L77 185" stroke="#a60000"/>
-    <path d="M92 190 L82 180" stroke="#850000"/>
   </g>
 
   <g fill="#ff0000" font-family="sans-serif" font-weight="900" text-anchor="middle">
