@@ -1171,50 +1171,6 @@ Item {
               c.closePath(); c.fill()
             }
           }
-          Rectangle {
-            id: redAlertButton
-            property color base: root.redAlert ? "#fff0f2" : "#b20d24"
-            x: 8; y: 1; width: root.lw - 16; height: 18
-            color: redAlertButtonArea.containsMouse ? Qt.lighter(base, 1.12) : base
-            border.color: root.redAlert ? "#b20d24" : "#fff0f2"
-            border.width: 1
-
-            Repeater {
-              model: root.redAlert ? 3 : 1
-              delegate: Rectangle {
-                required property int index
-                x: 4 + index * 6
-                y: 4
-                width: 4
-                height: 10
-                color: root.redAlert ? "#b20d24" : "#fff0f2"
-              }
-            }
-            Text {
-              anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
-              anchors.leftMargin: 25
-              anchors.rightMargin: 3
-              textFormat: Text.PlainText
-              elide: Text.ElideRight
-              text: root.alertError !== "" ? "ALERT ERROR"
-                : root.awaitingAlertUnlock ? "AUTH TO EXIT"
-                : root.redAlert ? "ALERT CONDITION RED" : "RED ALERT"
-              color: root.redAlert ? "#b20d24" : "#fff0f2"
-              font.family: root.face
-              font.pixelSize: 9
-              font.bold: true
-              font.letterSpacing: 0.3
-              verticalAlignment: Text.AlignVCenter
-            }
-            MouseArea {
-              id: redAlertButtonArea
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              acceptedButtons: Qt.LeftButton
-              onClicked: root.redAlert ? root.requestAlertExit() : root.startRedAlert()
-            }
-          }
           Label {
             x: 10; width: root.lw - 20; y: root.bh - root.sh + 6
             horizontalAlignment: Text.AlignRight
@@ -1315,6 +1271,55 @@ Item {
                 text: root.redAlert ? "ALERT ACTIVE"
                   : String(Hyprland.toplevels.values.length).padStart(2, "0") + " PROC"
               }
+            }
+          }
+
+          Rectangle {
+            id: redAlertButton
+            property color base: root.redAlert ? "#fff0f2" : "#b20d24"
+            x: 8
+            y: parent.height - root.bh - height
+            width: root.lw - 16
+            height: 18
+            z: 1
+            color: redAlertButtonArea.containsMouse ? Qt.lighter(base, 1.12) : base
+            border.color: root.redAlert ? "#b20d24" : "#fff0f2"
+            border.width: 1
+
+            Repeater {
+              model: root.redAlert ? 3 : 1
+              delegate: Rectangle {
+                required property int index
+                x: 4 + index * 6
+                y: 4
+                width: 4
+                height: 10
+                color: root.redAlert ? "#b20d24" : "#fff0f2"
+              }
+            }
+            Text {
+              anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
+              anchors.leftMargin: 25
+              anchors.rightMargin: 3
+              textFormat: Text.PlainText
+              elide: Text.ElideRight
+              text: root.alertError !== "" ? "ALERT ERROR"
+                : root.awaitingAlertUnlock ? "AUTH TO EXIT"
+                : root.redAlert ? "ALERT CONDITION RED" : "RED ALERT"
+              color: root.redAlert ? "#b20d24" : "#fff0f2"
+              font.family: root.face
+              font.pixelSize: 9
+              font.bold: true
+              font.letterSpacing: 0.3
+              verticalAlignment: Text.AlignVCenter
+            }
+            MouseArea {
+              id: redAlertButtonArea
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              acceptedButtons: Qt.LeftButton
+              onClicked: root.redAlert ? root.requestAlertExit() : root.startRedAlert()
             }
           }
         }
