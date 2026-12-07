@@ -20,8 +20,8 @@ fi
 
 mkdir -p "$BIN" "$(dirname "$ENV_FILE")" "$(dirname "$UWSM_FILE")"
 ln -sf "$DIR/omarchy-launch-screensaver" "$BIN/omarchy-launch-screensaver"
-echo 'PATH=%h/.local/bin/omarchy-lcars-override:${PATH}' >"$ENV_FILE"
-echo 'export PATH="$HOME/.local/bin/omarchy-lcars-override:$PATH"' >"$UWSM_FILE"
+echo 'PATH=%h/.local/bin/omarchy-lcars-toaster-override:${PATH}' >"$ENV_FILE"
+echo 'export PATH="$HOME/.local/bin/omarchy-lcars-toaster-override:$PATH"' >"$UWSM_FILE"
 
 echo "LCARS Toaster screensaver installed. Log out and back in so idle picks it up."
 echo "Try it now with: $BIN/omarchy-launch-screensaver force"
