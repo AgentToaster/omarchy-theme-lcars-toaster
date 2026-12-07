@@ -64,6 +64,8 @@ included or played.
 - `colors.toml`, `hyprland.lua`, `foot.ini`, and `plugin/lcars.frame/` are from
   Drache93's LCARS project.
 - Only `screensaver/` is from Blackhydra78's project; no wallpapers are copied.
+- The Red Alert shield-strength graphic is an original SVG in
+  `plugin/lcars.frame/graphics/`.
 - The repository has no imported Git history or system-specific configuration.
   The combined MIT notices are in [LICENSE](LICENSE).
 

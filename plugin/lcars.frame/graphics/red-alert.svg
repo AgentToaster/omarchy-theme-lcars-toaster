@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="252" height="148" viewBox="44 76 252 148">
+  <path d="M74 82 H266 L290 106 V194 L266 218 H74 L50 194 V106 Z"
+        fill="none" stroke="#ff0000" stroke-width="3" stroke-linejoin="round"/>
+
+  <g fill="none" stroke-width="2" stroke-linecap="round">
+    <path d="M95 88 H245" stroke="#ff0000"/>
+    <path d="M107 95 H233" stroke="#df0000"/>
+    <path d="M119 102 H221" stroke="#c40000"/>
+    <path d="M131 109 H209" stroke="#a60000"/>
+    <path d="M143 116 H197" stroke="#850000"/>
+
+    <path d="M95 212 H245" stroke="#ff0000"/>
+    <path d="M107 205 H233" stroke="#df0000"/>
+    <path d="M119 198 H221" stroke="#c40000"/>
+    <path d="M131 191 H209" stroke="#a60000"/>
+    <path d="M143 184 H197" stroke="#850000"/>
+
+    <path d="M62 124 V176" stroke="#ff0000"/>
+    <path d="M72 128 V172" stroke="#df0000"/>
+    <path d="M82 132 V168" stroke="#c40000"/>
+    <path d="M92 136 V164" stroke="#a60000"/>
+    <path d="M102 140 V160" stroke="#850000"/>
+
+    <path d="M278 124 V176" stroke="#ff0000"/>
+    <path d="M268 128 V172" stroke="#df0000"/>
+    <path d="M258 132 V168" stroke="#c40000"/>
+    <path d="M248 136 V164" stroke="#a60000"/>
+    <path d="M238 140 V160" stroke="#850000"/>
+
+    <path d="M250 110 L260 120" stroke="#850000"/>
+    <path d="M255 105 L265 115" stroke="#a60000"/>
+    <path d="M260 100 L270 110" stroke="#c40000"/>
+    <path d="M265 95 L275 105" stroke="#df0000"/>
+    <path d="M270 90 L280 100" stroke="#ff0000"/>
+
+    <path d="M72 90 L62 100" stroke="#ff0000"/>
+    <path d="M77 95 L67 105" stroke="#df0000"/>
+    <path d="M82 100 L72 110" stroke="#c40000"/>
+    <path d="M87 105 L77 115" stroke="#a60000"/>
+    <path d="M92 110 L82 120" stroke="#850000"/>
+
+    <path d="M250 190 L260 180" stroke="#850000"/>
+    <path d="M255 195 L265 185" stroke="#a60000"/>
+    <path d="M260 200 L270 190" stroke="#c40000"/>
+    <path d="M265 205 L275 195" stroke="#df0000"/>
+    <path d="M270 210 L280 200" stroke="#ff0000"/>
+
+    <path d="M72 210 L62 200" stroke="#ff0000"/>
+    <path d="M77 205 L67 195" stroke="#df0000"/>
+    <path d="M82 200 L72 190" stroke="#c40000"/>
+    <path d="M87 195 L77 185" stroke="#a60000"/>
+    <path d="M92 190 L82 180" stroke="#850000"/>
+  </g>
+
+  <g fill="#ff0000" font-family="sans-serif" font-weight="900" text-anchor="middle">
+    <text x="170" y="146" font-size="29" letter-spacing="2">ALERT</text>
+    <text x="170" y="171" font-size="14" font-weight="800" letter-spacing="1.1">CONDITION RED</text>
+  </g>
+</svg>

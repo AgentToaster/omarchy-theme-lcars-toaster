@@ -1072,55 +1072,24 @@ Item {
 
             Rectangle {
               width: Math.max(240, Math.min(540, parent.width - 64))
-              height: 224
+              height: 320
               anchors.centerIn: parent
-              color: "#fff4f5"
-              border.color: "#ef233c"
+              color: "#10080a"
+              border.color: "#ff0000"
               border.width: 5
 
               Column {
                 anchors.fill: parent
-                anchors.margins: 24
-                spacing: 12
+                anchors.margins: 18
+                spacing: 6
 
-                Row {
+                Image {
                   width: parent.width
-                  height: 24
-                  spacing: 7
-
-                  Repeater {
-                    model: 3
-                    delegate: Rectangle {
-                      required property int index
-                      width: 14
-                      height: 6
-                      anchors.verticalCenter: parent.verticalCenter
-                      color: "#b20d24"
-                    }
-                  }
-                  Text {
-                    textFormat: Text.PlainText
-                    text: "ALERT CONDITION"
-                    color: "#b20d24"
-                    font.family: root.face
-                    font.pixelSize: 19
-                    font.bold: true
-                    font.letterSpacing: 2
-                  }
-                }
-
-                Rectangle { width: parent.width; height: 4; color: "#ef233c" }
-
-                Text {
-                  textFormat: Text.PlainText
-                  width: parent.width
-                  horizontalAlignment: Text.AlignHCenter
-                  text: "RED"
-                  color: "#b20d24"
-                  font.family: root.face
-                  font.pixelSize: 64
-                  font.bold: true
-                  font.letterSpacing: 8
+                  height: 252
+                  source: Qt.resolvedUrl("graphics/red-alert.svg")
+                  fillMode: Image.PreserveAspectFit
+                  smooth: true
+                  mipmap: true
                 }
 
                 Text {
@@ -1131,7 +1100,7 @@ Item {
                   text: root.awaitingAlertUnlock ? "AUTHENTICATE TO RESTORE NORMAL OPERATIONS"
                     : root.alertError !== "" ? root.alertError
                     : "ALL STATIONS STANDBY"
-                  color: "#5b0713"
+                  color: "#fff0f2"
                   font.family: root.face
                   font.pixelSize: 15
                   font.bold: true
