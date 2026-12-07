@@ -1,0 +1,13 @@
+#!/bin/bash
+# Hide the standard bar while the LCARS frame is active, then restore it.
+MARK="$HOME/.local/state/omarchy/lcars-toaster-hid-bar"
+FLAG="$HOME/.local/state/omarchy/toggles/bar-off"
+
+if [[ ${1:-} == lcars-toaster ]]; then
+  if [[ ! -e $FLAG ]]; then
+    omarchy toggle bar on >/dev/null 2>&1 && touch "$MARK"
+  fi
+elif [[ -e $MARK ]]; then
+  omarchy toggle bar off >/dev/null 2>&1
+  rm -f "$MARK"
+fi

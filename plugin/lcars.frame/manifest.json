@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "lcars.frame",
+  "name": "LCARS Frame",
+  "version": "1.0.0",
+  "author": "Drache93",
+  "license": "MIT",
+  "description": "Live LCARS frame around tiled windows: workspace column, window buttons, launch bar and system readouts. Active only under the lcars-toaster theme.",
+  "kinds": ["service"],
+  "keepLoaded": true,
+  "entryPoints": { "service": "Frame.qml" }
+}

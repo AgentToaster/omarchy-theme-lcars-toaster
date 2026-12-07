@@ -1,18 +1,29 @@
 # Omarchy LCARS Toaster
 
-An Omarchy theme combining the LCARS palette and desktop overrides from
-[Drache93/omarchy-lcars](https://github.com/Drache93/omarchy-lcars) with the
-screensaver and wallpapers from
+An Omarchy LCARS desktop using the palette, desktop overrides, and live top,
+left, and bottom frame from
+[Drache93/omarchy-lcars](https://github.com/Drache93/omarchy-lcars), with only
+the screensaver from
 [Blackhydra78/omarchy-lcars-theme](https://github.com/Blackhydra78/omarchy-lcars-theme).
 
 ## Install
 
-Omarchy derives a theme slug from a repository name differently than this
-repository's requested name, so install it as a local theme symlink:
+Clone the repository, then from its root install the local theme link, frame
+plugin, and theme-switch hook:
 
 ```bash
+mkdir -p ~/src
 git clone https://github.com/AgentToaster/omarchy-theme-lcars-toaster.git ~/src/omarchy-theme-lcars-toaster
-ln -s ~/src/omarchy-theme-lcars-toaster ~/.config/omarchy/themes/lcars-toaster
+cd ~/src/omarchy-theme-lcars-toaster
+mkdir -p ~/.config/omarchy/themes ~/.config/omarchy/plugins ~/.config/omarchy/hooks/theme-set.d ~/.local/bin ~/.local/share/fonts/antonio
+ln -s "$PWD" ~/.config/omarchy/themes/lcars-toaster
+cp -a plugin/lcars.frame ~/.config/omarchy/plugins/
+install -m 755 hooks/theme-set.d/50-lcars-toaster-frame ~/.config/omarchy/hooks/theme-set.d/
+install -m 755 bin/lcars-sounds ~/.local/bin/lcars-sounds
+curl -fsSL 'https://github.com/google/fonts/raw/main/ofl/antonio/Antonio%5Bwght%5D.ttf' -o ~/.local/share/fonts/antonio/Antonio.ttf
+fc-cache -f ~/.local/share/fonts/antonio
+omarchy-shell shell rescanPlugins
+omarchy plugin enable lcars.frame
 omarchy theme set lcars-toaster
 ~/.config/omarchy/themes/lcars-toaster/screensaver/install.sh
 ```
@@ -26,13 +37,14 @@ screensaver for other themes. To remove the override, run:
 ```
 
 The screensaver needs `mpv`, `socat`, and `jq`; regenerating its video also
-needs Chromium and `ffmpeg`.
+needs Chromium and `ffmpeg`. The theme includes no wallpaper assets; Omarchy
+generates a background from the palette.
 
 ## Contents and attribution
 
-- `colors.toml` is adapted from Drache93's LCARS theme; `hyprland.lua` and
-  `foot.ini` are its desktop and terminal overrides.
-- `backgrounds/` and `screensaver/` are from Blackhydra78's LCARS theme.
+- `colors.toml`, `hyprland.lua`, `foot.ini`, and `plugin/lcars.frame/` are from
+  Drache93's LCARS project.
+- Only `screensaver/` is from Blackhydra78's project; no wallpapers are copied.
 - The repository has no imported Git history or system-specific configuration.
   The combined MIT notices are in [LICENSE](LICENSE).
 

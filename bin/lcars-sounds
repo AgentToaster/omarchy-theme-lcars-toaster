@@ -1,0 +1,75 @@
+#!/bin/bash
+# LCARS interface sounds for Omarchy. Silent unless the active theme is "lcars-toaster".
+#   lcars-sounds start|stop|restart|status|play <name>|mute|unmute
+SOUNDS="$HOME/.config/omarchy/themes/lcars-toaster/sounds"
+THEME_NAME="$HOME/.local/state/omarchy/current/theme.name"
+MUTE="$HOME/.config/omarchy/lcars-mute"
+PIDFILE="${XDG_RUNTIME_DIR:-/tmp}/lcars-sounds.pid"
+VOLUME="${LCARS_VOLUME:-0.6}"
+
+active() { [[ ! -e $MUTE && $(cat "$THEME_NAME" 2>/dev/null) == lcars-toaster ]]; }
+
+play() {
+  local f="$SOUNDS/$1.wav"
+  [[ -f $f ]] && pw-play --volume "$VOLUME" "$f" >/dev/null 2>&1 &
+}
+
+# Drop events that arrive within 120ms of the previous sound (window storms).
+LAST=0
+throttled_play() {
+  local now; now=$(date +%s%3N)
+  (( now - LAST < 120 )) && return
+  LAST=$now
+  active && play "$1"
+}
+
+hypr_loop() {
+  local sock
+  sock="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
+  [[ -S $sock ]] || sock=$(ls -t "$XDG_RUNTIME_DIR"/hypr/*/.socket2.sock 2>/dev/null | head -1)
+  [[ -S $sock ]] || return
+  socat -U - UNIX-CONNECT:"$sock" | while IFS= read -r line; do
+    case "${line%%>>*}" in
+      workspacev2)  throttled_play workspace ;;
+      openwindow)   throttled_play window-open ;;
+      closewindow)  throttled_play window-close ;;
+      fullscreen)   throttled_play swoosh ;;
+    esac
+  done
+}
+
+notify_loop() {
+  dbus-monitor --session "type='method_call',interface='org.freedesktop.Notifications',member='Notify'" 2>/dev/null |
+    # Notify's last top-level argument is the int32 expire timeout, so a
+    # notification is complete once that line arrives.
+    awk '/member=Notify/ {n=1; u=0; next}
+         n && /string "urgency"/ {getline; if ($0 ~ /byte 2/) u=1; next}
+         n && /^   int32 / {print (u ? "urgent" : "normal"); fflush(); n=0}' |
+    while read -r kind; do
+      [[ $kind == urgent ]] && throttled_play notify-urgent || throttled_play notify
+    done
+}
+
+running() { [[ -f $PIDFILE ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; }
+
+case "$1" in
+  start)
+    running && exit 0
+    setsid "$0" _daemon >/dev/null 2>&1 < /dev/null &
+    ;;
+  _daemon)
+    echo $$ > "$PIDFILE"
+    trap 'kill 0' EXIT
+    hypr_loop & notify_loop & wait
+    ;;
+  stop)
+    running && kill -- -"$(cat "$PIDFILE")" 2>/dev/null
+    rm -f "$PIDFILE"
+    ;;
+  restart) "$0" stop; "$0" start ;;
+  status) running && echo "running (pid $(cat "$PIDFILE"))" || echo stopped ;;
+  play) active && play "$2"; wait ;;
+  mute) touch "$MUTE" ;;
+  unmute) rm -f "$MUTE" ;;
+  *) echo "Usage: lcars-sounds start|stop|restart|status|play <name>|mute|unmute"; exit 1 ;;
+esac
