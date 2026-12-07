@@ -1239,16 +1239,19 @@ Item {
 
           Rectangle {
             id: redAlertButtonPlate
-            x: 8
+            x: 0
             y: parent.height - root.bh - height
-            width: root.lw - 16
-            height: width * 148 / 252
+            width: root.lw
+            height: (width - 16) * 148 / 252
             z: 1
             color: root.cDim
 
             Image {
               id: redAlertButton
-              anchors.fill: parent
+              x: 8
+              anchors.verticalCenter: parent.verticalCenter
+              width: parent.width - 16
+              height: width * 148 / 252
               source: Qt.resolvedUrl("graphics/red-alert.svg")
               sourceSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio), Math.ceil(height * Screen.devicePixelRatio))
               fillMode: Image.PreserveAspectFit
@@ -1274,17 +1277,17 @@ Item {
                   font.bold: true
                 }
               }
+            }
 
-              MouseArea {
-                id: redAlertButtonArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                acceptedButtons: Qt.LeftButton
-                onEntered: redAlertButton.opacity = 0.72
-                onExited: redAlertButton.opacity = 1
-                onClicked: root.redAlert ? root.requestAlertExit() : root.startRedAlert()
-              }
+            MouseArea {
+              id: redAlertButtonArea
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              acceptedButtons: Qt.LeftButton
+              onEntered: redAlertButton.opacity = 0.72
+              onExited: redAlertButton.opacity = 1
+              onClicked: root.redAlert ? root.requestAlertExit() : root.startRedAlert()
             }
           }
         }
