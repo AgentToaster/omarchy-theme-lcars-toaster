@@ -47,11 +47,12 @@ generates a background from the palette.
 
 The top-band `POWER` button opens Omarchy's system menu; `BAT` opens the
 default battery/power panel, while volume and network open their standard
-panels. `COFFEE` toggles Omarchy's stay-awake mode and highlights while idle
-locking is paused. `VPN` opens an installed WireGuard plugin and is red when
-disconnected or blue when connected. `COPILOT` opens an installed GitHub
-Copilot plugin and sits just left of the stardate. The plugin IDs are
-discovered locally by display name, so user-specific IDs are not included here.
+panels. The coffee-cup icon beside the bottom-right clock toggles Omarchy's
+stay-awake mode and highlights while idle locking is paused. `VPN` opens an
+installed WireGuard plugin and is red when disconnected or blue when connected.
+`COPILOT` opens an installed GitHub Copilot plugin and sits just left of the
+stardate. The plugin IDs are discovered locally by display name, so
+user-specific IDs are not included here.
 
 The bottom-left shield graphic switches to a red-and-white palette, selects
 the laptop's workspace 01 and a new empty workspace on each external display,

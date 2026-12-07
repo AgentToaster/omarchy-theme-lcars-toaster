@@ -14,8 +14,6 @@ Item {
 
   property var shell: null
   property var manifest: null
-  readonly property var idleService: root.shell?.firstPartyServiceFor("omarchy.idle")
-  readonly property bool stayAwake: idleService ? idleService.stayAwake : false
 
   readonly property string home: Quickshell.env("HOME")
   readonly property string userName: Quickshell.env("USER") || Quickshell.env("LOGNAME") || ""
@@ -638,8 +636,54 @@ Item {
   property string netText: "…"
   property bool online: true
   property bool vpnConnected: false
+  property bool coffeeOn: false
   property string vpnPluginId: ""
   property string copilotPluginId: ""
+
+  Process {
+    id: coffeeStatusProc
+    command: ["omarchy", "toggle", "idle", "status"]
+    stdout: StdioCollector { id: coffeeStatusOutput; waitForEnd: true }
+    onExited: function(exitCode) {
+      if (exitCode !== 0) {
+        console.warn("LCARS Toaster could not read the Coffee status")
+        return
+      }
+
+      var raw = String(coffeeStatusOutput.text || "").trim()
+      if (raw.length === 0 || raw.length > 8192) {
+        console.warn("LCARS Toaster received an invalid Coffee status")
+        return
+      }
+
+      var status
+      try {
+        status = JSON.parse(raw)
+      } catch (error) {
+        console.warn("LCARS Toaster could not parse the Coffee status")
+        return
+      }
+      if (!status || typeof status.enabled !== "boolean") {
+        console.warn("LCARS Toaster received an invalid Coffee status")
+        return
+      }
+      root.coffeeOn = status.enabled
+    }
+  }
+  Process {
+    id: coffeeToggleProc
+    command: ["omarchy", "toggle", "idle"]
+    onExited: function(exitCode) {
+      if (exitCode !== 0) console.warn("LCARS Toaster could not toggle Coffee mode")
+      root.refreshCoffeeStatus()
+    }
+  }
+  FileView {
+    path: root.home + "/.local/state/omarchy/indicators"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: root.refreshCoffeeStatus()
+  }
 
   Process {
     id: sysProc
@@ -699,9 +743,16 @@ Item {
   Component.onCompleted: {
     pluginCatalogProc.running = true
     computerNameProc.running = true
+    root.refreshCoffeeStatus()
     root.reconcileAlertState()
   }
   function refreshSys() { if (!sysProc.running) sysProc.running = true }
+  function refreshCoffeeStatus() {
+    if (!coffeeStatusProc.running) coffeeStatusProc.running = true
+  }
+  function toggleCoffee() {
+    if (!coffeeToggleProc.running) coffeeToggleProc.running = true
+  }
   function togglePanel(pluginId) {
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(pluginId || "")) return
     Quickshell.execDetached(["omarchy-shell", "shell", "toggle", pluginId])
@@ -732,10 +783,6 @@ Item {
   function menu(name) {
     root.beep("workspace")
     Quickshell.execDetached(["omarchy-menu", "toggle", name])
-  }
-
-  function toggleStayAwake() {
-    if (idleService) idleService.setIdleEnabled(stayAwake)
   }
 
   // ---- Reusable pieces ----------------------------------------------------
@@ -991,14 +1038,6 @@ Item {
               label: root.dateText
             }
             Block {
-              Layout.preferredHeight: root.sh; Layout.preferredWidth: 96
-              base: root.cO
-              dim: !root.stayAwake
-              label: "COFFEE"
-              clickable: !!root.idleService
-              onClicked: root.toggleStayAwake()
-            }
-            Block {
               Layout.preferredHeight: root.sh; Layout.preferredWidth: Math.max(90, netProbe.implicitWidth + 24)
               base: root.online ? root.cI : root.cR
               label: root.netText
@@ -1181,6 +1220,28 @@ Item {
               color: root.cP
               text: "STARDATE " + root.stardate + "   " + root.clock
               Layout.leftMargin: 4; Layout.rightMargin: 4
+            }
+            Item {
+              Layout.preferredHeight: root.sh
+              Layout.preferredWidth: root.sh
+
+              Text {
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: "󰅶"
+                color: root.coffeeOn || coffeeMouseArea.containsMouse ? root.cO : "black"
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 22
+              }
+
+              MouseArea {
+                id: coffeeMouseArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton
+                onClicked: root.toggleCoffee()
+              }
             }
             Rectangle {
               Layout.preferredHeight: root.sh; Layout.preferredWidth: root.sh
