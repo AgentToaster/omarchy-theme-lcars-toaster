@@ -47,9 +47,12 @@ generates a background from the palette.
 
 The top-band `POWER` button opens Omarchy's system menu; `BAT` opens the
 default battery/power panel, while volume and network open their standard
-panels. The coffee-cup icon beside the bottom-right clock toggles Omarchy's
-stay-awake mode and highlights while idle locking is paused. `VPN` opens an
-installed WireGuard plugin and is red when disconnected or blue when connected.
+panels, each anchored to its LCARS button. The date block opens the default
+calendar, anchored to that block. These panels are theme-local adaptations of
+Omarchy's MIT-licensed shell panels. The coffee-cup icon beside the bottom-right
+clock toggles Omarchy's stay-awake mode and highlights while idle locking is
+paused. `VPN` opens an installed WireGuard plugin and is red when disconnected
+or blue when connected.
 `COPILOT` opens an installed GitHub Copilot plugin and sits just left of the
 stardate. The plugin IDs are discovered locally by display name, so
 user-specific IDs are not included here.
@@ -63,8 +66,10 @@ audio is included or played.
 
 ## Contents and attribution
 
-- `colors.toml`, `hyprland.lua`, `foot.ini`, and `plugin/lcars.frame/` are from
-  Drache93's LCARS project.
+- `colors.toml`, `hyprland.lua`, `foot.ini`, and the original frame code are
+  from Drache93's LCARS project.
+- `plugin/lcars.frame/panels/` contains theme-local adaptations of Omarchy's
+  MIT-licensed clock, audio, network, and power panels.
 - Only `screensaver/` is from Blackhydra78's project; no wallpapers are copied.
 - The Red Alert shield-strength graphic is an original SVG in
   `plugin/lcars.frame/graphics/`.

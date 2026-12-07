@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.Commons
+import qs.Commons as Commons
 
 // A live LCARS frame. Three layer surfaces reserve the top, left and bottom
 // edges like a bar does, so tiled windows sit inside the frame rather than
@@ -35,6 +36,104 @@ Item {
   readonly property bool redAlertTheme: themeName === alertThemeName
   readonly property bool redAlert: redAlertRequested || redAlertTheme
   readonly property bool active: themeName === "lcars-toaster" || redAlertTheme || redAlertRequested
+
+  QtObject {
+    id: popupShell
+
+    function validPluginId(value) {
+      return /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(String(value || ""))
+    }
+
+    function validPayload(value) {
+      var payload = String(value || "{}")
+      if (payload.length > 16384) return ""
+      try {
+        JSON.parse(payload)
+        return payload
+      } catch (error) {
+        console.warn("LCARS Toaster rejected invalid panel payload")
+        return ""
+      }
+    }
+
+    function summon(pluginId, payloadJson) {
+      var id = String(pluginId || "")
+      var payload = validPayload(payloadJson)
+      if (!validPluginId(id) || payload === "") return false
+      Quickshell.execDetached(["omarchy-shell", "shell", "summon", id, payload])
+      return true
+    }
+
+    function hide(pluginId) {
+      var id = String(pluginId || "")
+      if (!validPluginId(id)) return false
+      Quickshell.execDetached(["omarchy-shell", "shell", "hide", id])
+      return true
+    }
+
+    function toggle(pluginId, payloadJson) {
+      var id = String(pluginId || "")
+      if (!validPluginId(id)) return false
+      var payload = validPayload(payloadJson)
+      if (payload === "") return false
+      Quickshell.execDetached(["omarchy-shell", "shell", "toggle", id, payload])
+      return true
+    }
+
+    function firstPartyServiceFor() { return null }
+    function updateEntryInline() { return false }
+  }
+
+  QtObject {
+    id: popupBar
+
+    readonly property var shell: popupShell
+    readonly property color foreground: Commons.Color.foreground
+    readonly property color barForeground: Commons.Color.foreground
+    readonly property color urgent: Commons.Color.urgent
+    readonly property color accent: Commons.Color.accent
+    readonly property string fontFamily: Style.font.family
+    readonly property string position: "top"
+    readonly property int barSize: root.rz
+    property var activePopout: null
+    property var clickTargets: []
+
+    function barSizeFor() { return root.rz }
+    function run(command) { Util.execDetached(String(command || "")) }
+    function moduleWidgets() { return [] }
+    function switchPanelFrom() { return false }
+    function notePopoutCard() {}
+    function popoutCardFor() { return null }
+
+    function registerClickTarget(target) {
+      if (!target || clickTargets.indexOf(target) !== -1) return
+      var next = clickTargets.slice()
+      next.push(target)
+      clickTargets = next
+    }
+
+    function unregisterClickTarget(target) {
+      var next = clickTargets.slice()
+      var index = next.indexOf(target)
+      if (index < 0) return
+      next.splice(index, 1)
+      clickTargets = next
+    }
+
+    function targetBelongsToWindow(target, window) {
+      return !!target && !!window && !!target.QsWindow && target.QsWindow.window === window
+    }
+
+    function requestPopout(owner) {
+      if (activePopout && activePopout !== owner && typeof activePopout.close === "function")
+        activePopout.close()
+      activePopout = owner
+    }
+
+    function releasePopout(owner) {
+      if (activePopout === owner) activePopout = null
+    }
+  }
 
   // Palette
   readonly property color cO: redAlert ? "#ef233c" : "#ff9900"
@@ -757,6 +856,26 @@ Item {
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(pluginId || "")) return
     Quickshell.execDetached(["omarchy-shell", "shell", "toggle", pluginId])
   }
+  function toggleAnchoredPanel(loader, pluginId) {
+    if (!loader) {
+      console.warn("LCARS Toaster has no loader for the " + pluginId + " panel")
+      root.togglePanel(pluginId)
+      return
+    }
+    if (loader.item && typeof loader.item.toggle === "function") loader.item.toggle()
+    else if (loader.status === Loader.Error) {
+      console.warn("LCARS Toaster is falling back to the stock " + pluginId + " panel")
+      root.togglePanel(pluginId)
+    }
+    else if (loader && "pendingOpen" in loader) {
+      loader.pendingOpen = !loader.pendingOpen
+      loader.active = true
+    }
+    else {
+      console.warn("LCARS Toaster could not load its anchored " + pluginId + " panel")
+      root.togglePanel(pluginId)
+    }
+  }
 
   function parseSys(t) {
     var l = String(t).split("\n")
@@ -807,6 +926,13 @@ Item {
     signal clicked()
     signal rightClicked()
     signal scrolled(int delta)
+    function triggerPress(button) {
+      if (!clickable) return
+      if (button === Qt.RightButton) rightClicked()
+      else clicked()
+    }
+    Component.onCompleted: if (clickable) root.popupBar.registerClickTarget(blk)
+    Component.onDestruction: if (clickable) root.popupBar.unregisterClickTarget(blk)
     color: dim ? root.cDim : (area.containsMouse && clickable ? Qt.lighter(base, 1.18) : base)
     Behavior on color { ColorAnimation { duration: Style.duration(160) } }
     Label {
@@ -1033,36 +1159,150 @@ Item {
 
             // Status: what the Omarchy bar used to show.
             Block {
+              id: dateBlock
               Layout.preferredHeight: root.sh; Layout.preferredWidth: 104
-              base: root.cP; clickable: false
+              base: root.cP
               label: root.dateText
+              onClicked: root.toggleAnchoredPanel(datePanel, "omarchy.clock")
+
+              Loader {
+                id: datePanel
+                property bool pendingOpen: false
+                property string fallbackPluginId: "omarchy.clock"
+                active: false
+                anchors.fill: parent
+                z: -1
+                source: Qt.resolvedUrl("panels/clock/Panel.qml")
+                onLoaded: {
+                  if (!item) return
+                  item.bar = popupBar
+                  item.anchorItem = dateBlock
+                  if (pendingOpen) {
+                    pendingOpen = false
+                    item.open()
+                  }
+                }
+                onStatusChanged: {
+                  if (status !== Loader.Error) return
+                  console.warn("LCARS Toaster could not load the anchored calendar:", errorString())
+                  if (pendingOpen) {
+                    pendingOpen = false
+                    root.togglePanel(fallbackPluginId)
+                  }
+                }
+              }
             }
             Block {
+              id: networkBlock
               Layout.preferredHeight: root.sh; Layout.preferredWidth: Math.max(90, netProbe.implicitWidth + 24)
               base: root.online ? root.cI : root.cR
               label: root.netText
-              onClicked: root.togglePanel("omarchy.network")
+              onClicked: root.toggleAnchoredPanel(networkPanel, "omarchy.network")
               Label { id: netProbe; visible: false; text: root.netText }
+
+              Loader {
+                id: networkPanel
+                property bool pendingOpen: false
+                property string fallbackPluginId: "omarchy.network"
+                active: false
+                anchors.fill: parent
+                z: -1
+                source: Qt.resolvedUrl("panels/network/Panel.qml")
+                onLoaded: {
+                  if (!item) return
+                  item.bar = popupBar
+                  item.lcarsAnchorItem = networkBlock
+                  if (pendingOpen) {
+                    pendingOpen = false
+                    item.open()
+                  }
+                }
+                onStatusChanged: {
+                  if (status !== Loader.Error) return
+                  console.warn("LCARS Toaster could not load the anchored network panel:", errorString())
+                  if (pendingOpen) {
+                    pendingOpen = false
+                    root.togglePanel(fallbackPluginId)
+                  }
+                }
+              }
             }
             Block {
+              id: vpnBlock
               Layout.preferredHeight: root.sh; Layout.preferredWidth: 76
               base: root.vpnConnected ? root.cI : root.cR
               label: "VPN"
               onClicked: root.togglePanel(root.vpnPluginId)
             }
             Block {
+              id: audioBlock
               Layout.preferredHeight: root.sh; Layout.preferredWidth: 90
               base: root.muted ? root.cR : root.cV
               label: root.volume < 0 ? "NO AUDIO" : root.muted ? "MUTED" : "VOL " + root.volume
-              onClicked: root.togglePanel("omarchy.audio")
+              onClicked: root.toggleAnchoredPanel(audioPanel, "omarchy.audio")
               onScrolled: function(delta) { root.setVolume(delta * 5) }
+
+              Loader {
+                id: audioPanel
+                property bool pendingOpen: false
+                property string fallbackPluginId: "omarchy.audio"
+                active: false
+                anchors.fill: parent
+                z: -1
+                source: Qt.resolvedUrl("panels/audio/Panel.qml")
+                onLoaded: {
+                  if (!item) return
+                  item.bar = popupBar
+                  item.lcarsAnchorItem = audioBlock
+                  if (pendingOpen) {
+                    pendingOpen = false
+                    item.open()
+                  }
+                }
+                onStatusChanged: {
+                  if (status !== Loader.Error) return
+                  console.warn("LCARS Toaster could not load the anchored audio panel:", errorString())
+                  if (pendingOpen) {
+                    pendingOpen = false
+                    root.togglePanel(fallbackPluginId)
+                  }
+                }
+              }
             }
             Block {
+              id: batteryBlock
               visible: root.battery >= 0
               Layout.preferredHeight: root.sh; Layout.preferredWidth: 90
               base: root.battery <= 15 && root.batteryState !== "Charging" ? root.cR : root.cY
               label: (root.batteryState === "Charging" ? "CHG " : "BAT ") + root.battery + "%"
-              onClicked: root.togglePanel("omarchy.power")
+              onClicked: root.toggleAnchoredPanel(batteryPanel, "omarchy.power")
+
+              Loader {
+                id: batteryPanel
+                property bool pendingOpen: false
+                property string fallbackPluginId: "omarchy.power"
+                active: false
+                anchors.fill: parent
+                z: -1
+                source: Qt.resolvedUrl("panels/power/Panel.qml")
+                onLoaded: {
+                  if (!item) return
+                  item.bar = popupBar
+                  item.lcarsAnchorItem = batteryBlock
+                  if (pendingOpen) {
+                    pendingOpen = false
+                    item.open()
+                  }
+                }
+                onStatusChanged: {
+                  if (status !== Loader.Error) return
+                  console.warn("LCARS Toaster could not load the anchored power panel:", errorString())
+                  if (pendingOpen) {
+                    pendingOpen = false
+                    root.togglePanel(fallbackPluginId)
+                  }
+                }
+              }
             }
             Block {
               Layout.preferredHeight: root.sh; Layout.preferredWidth: 70
