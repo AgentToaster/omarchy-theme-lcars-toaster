@@ -1229,7 +1229,7 @@ Item {
                 anchors.centerIn: parent
                 textFormat: Text.PlainText
                 text: root.coffeeOn ? "" : "󰅶"
-                color: root.coffeeOn || coffeeMouseArea.containsMouse ? root.cO : "black"
+                color: root.coffeeOn || coffeeMouseArea.containsMouse ? root.cO : root.cL
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 22
               }
