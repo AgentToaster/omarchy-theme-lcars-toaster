@@ -14,6 +14,8 @@ Item {
 
   property var shell: null
   property var manifest: null
+  readonly property var idleService: root.shell?.firstPartyServiceFor("omarchy.idle")
+  readonly property bool stayAwake: idleService ? idleService.stayAwake : false
 
   readonly property string home: Quickshell.env("HOME")
   readonly property string userName: Quickshell.env("USER") || Quickshell.env("LOGNAME") || ""
@@ -732,6 +734,10 @@ Item {
     Quickshell.execDetached(["omarchy-menu", "toggle", name])
   }
 
+  function toggleStayAwake() {
+    if (idleService) idleService.setIdleEnabled(stayAwake)
+  }
+
   // ---- Reusable pieces ----------------------------------------------------
   component Label: Text {
     textFormat: Text.PlainText
@@ -983,6 +989,14 @@ Item {
               Layout.preferredHeight: root.sh; Layout.preferredWidth: 104
               base: root.cP; clickable: false
               label: root.dateText
+            }
+            Block {
+              Layout.preferredHeight: root.sh; Layout.preferredWidth: 96
+              base: root.cO
+              dim: !root.stayAwake
+              label: "COFFEE"
+              clickable: !!root.idleService
+              onClicked: root.toggleStayAwake()
             }
             Block {
               Layout.preferredHeight: root.sh; Layout.preferredWidth: Math.max(90, netProbe.implicitWidth + 24)
