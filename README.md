@@ -16,7 +16,10 @@ mkdir -p ~/src
 git clone https://github.com/AgentToaster/omarchy-theme-lcars-toaster.git ~/src/omarchy-theme-lcars-toaster
 cd ~/src/omarchy-theme-lcars-toaster
 mkdir -p ~/.config/omarchy/themes ~/.config/omarchy/plugins ~/.config/omarchy/hooks/theme-set.d ~/.local/bin ~/.local/share/fonts/antonio
+mkdir -p ~/.local/state/omarchy
+touch ~/.local/state/omarchy/lcars-toaster-red-alert.json
 ln -s "$PWD" ~/.config/omarchy/themes/lcars-toaster
+ln -s "$PWD/red-alert-theme" ~/.config/omarchy/themes/lcars-toaster-red-alert
 cp -a plugin/lcars.frame ~/.config/omarchy/plugins/
 install -m 755 hooks/theme-set.d/50-lcars-toaster-frame ~/.config/omarchy/hooks/theme-set.d/
 install -m 755 bin/lcars-sounds ~/.local/bin/lcars-sounds
@@ -29,8 +32,8 @@ omarchy theme set lcars-toaster
 ```
 
 Log out and back in for the screensaver launcher override to enter the session
-path. It plays only while `lcars-toaster` is active and falls back to Omarchy's
-screensaver for other themes. To remove the override, run:
+path. It plays while LCARS Toaster or its Red Alert palette is active and falls
+back to Omarchy's screensaver for other themes. To remove the override, run:
 
 ```bash
 ~/.config/omarchy/themes/lcars-toaster/screensaver/install.sh uninstall
@@ -48,6 +51,13 @@ panels. `VPN` opens an installed WireGuard plugin and is red when disconnected
 or blue when connected. `COPILOT` opens an installed GitHub Copilot plugin and
 sits just left of the stardate. The plugin IDs are discovered locally by
 display name, so user-specific IDs are not included here.
+
+The bottom-left `RED ALERT` control switches to a red-and-white palette,
+selects the laptop's workspace 01 and a new empty workspace on each external
+display, and covers app content with an original LCARS-inspired alert panel.
+Pressing it again invokes Omarchy's lock screen; the previous per-display
+workspaces are restored only after the session is unlocked. No show audio is
+included or played.
 
 ## Contents and attribution
 

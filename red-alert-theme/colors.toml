@@ -1,0 +1,35 @@
+# Temporary red-and-white palette used by the LCARS Toaster Red Alert mode.
+mode = "dark"
+
+accent = "#ff2946"
+selection = "#4a101b"
+muted = "#994957"
+
+background = "#10080a"
+dark_background = "#090405"
+darker_background = "#050203"
+lighter_background = "#2a1218"
+
+foreground = "#fff0f2"
+dark_foreground = "#ffc3cc"
+light_foreground = "#fff8f9"
+bright_foreground = "#ffffff"
+
+red = "#e11d3b"
+yellow = "#fff0f2"
+orange = "#ff465e"
+green = "#ffe1e6"
+cyan = "#fff7f8"
+blue = "#ffd6dd"
+magenta = "#ffc0ca"
+brown = "#ffeaed"
+
+bright_red = "#ff5670"
+bright_yellow = "#ffffff"
+bright_green = "#fff7f8"
+bright_cyan = "#fffdfd"
+bright_blue = "#ffe9ec"
+bright_magenta = "#ffc4cd"
+
+hyprland_active_border = "rgba(ff2946ee) rgba(fff0f2ee) 45deg"
+hyprland_inactive_border = "rgba(994957aa)"

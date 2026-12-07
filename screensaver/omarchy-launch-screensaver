@@ -1,15 +1,15 @@
 #!/bin/bash
 
-# Shadows Omarchy's omarchy-launch-screensaver: while LCARS Toaster is active,
-# play the warp video with mpv instead of the terminal screensaver. Any other
-# theme (or a missing video/mpv) falls through to the stock launcher.
+# Shadows Omarchy's omarchy-launch-screensaver: while LCARS Toaster or its Red
+# Alert palette is active, play the warp video with mpv instead of the terminal
+# screensaver. Any other theme (or a missing video/mpv) falls through to stock.
 
 STOCK="${OMARCHY_PATH:-/usr/share/omarchy}/bin/omarchy-launch-screensaver"
 DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 VIDEO="$DIR/enterprise-warp.mp4"
 THEME=$(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null)
 
-if [[ $THEME != "lcars-toaster" || ! -f $VIDEO ]] || ! command -v mpv >/dev/null; then
+if [[ ( $THEME != "lcars-toaster" && $THEME != "lcars-toaster-red-alert" ) || ! -f $VIDEO ]] || ! command -v mpv >/dev/null; then
   exec "$STOCK" "$@"
 fi
 

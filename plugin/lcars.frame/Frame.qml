@@ -8,7 +8,7 @@ import qs.Commons
 
 // A live LCARS frame. Three layer surfaces reserve the top, left and bottom
 // edges like a bar does, so tiled windows sit inside the frame rather than
-// under it. Shown only while the lcars-toaster theme is active.
+// under it. Shown only while an LCARS Toaster theme or alert is active.
 Item {
   id: root
 
@@ -19,18 +19,33 @@ Item {
   readonly property string userName: Quickshell.env("USER") || Quickshell.env("LOGNAME") || ""
   property string computerName: ""
   property string themeName: ""
-  readonly property bool active: themeName === "lcars-toaster"
+  property bool redAlertRequested: false
+  property bool alertStateLoaded: false
+  property bool alertStateInvalid: false
+  property bool alertRecoveryStarted: false
+  property bool awaitingAlertUnlock: false
+  property bool alertLockObserved: false
+  property bool alertLockPollFailed: false
+  property bool alertThemeFailed: false
+  property string alertError: ""
+  property string alertThemeTarget: ""
+  property string alertThemeAction: ""
+  property var alertState: null
+  readonly property string alertThemeName: "lcars-toaster-red-alert"
+  readonly property bool redAlertTheme: themeName === alertThemeName
+  readonly property bool redAlert: redAlertRequested || redAlertTheme
+  readonly property bool active: themeName === "lcars-toaster" || redAlertTheme || redAlertRequested
 
   // Palette
-  readonly property color cO: "#ff9900"
-  readonly property color cP: "#ffcc99"
-  readonly property color cL: "#cc99cc"
-  readonly property color cV: "#9999ff"
-  readonly property color cI: "#99ccff"
-  readonly property color cR: "#cc4444"
-  readonly property color cY: "#ffcc66"
-  readonly property color cDim: "#231a26"
-  readonly property color cDimText: "#7a5f80"
+  readonly property color cO: redAlert ? "#ef233c" : "#ff9900"
+  readonly property color cP: redAlert ? "#fff0f2" : "#ffcc99"
+  readonly property color cL: redAlert ? "#ffffff" : "#cc99cc"
+  readonly property color cV: redAlert ? "#ffd6dd" : "#9999ff"
+  readonly property color cI: redAlert ? "#fff7f8" : "#99ccff"
+  readonly property color cR: redAlert ? "#b20d24" : "#cc4444"
+  readonly property color cY: redAlert ? "#fffdfd" : "#ffcc66"
+  readonly property color cDim: redAlert ? "#30060d" : "#231a26"
+  readonly property color cDimText: redAlert ? "#d98894" : "#7a5f80"
   readonly property var cycle: [cL, cP, cV, cI, cY]
   readonly property string face: "Antonio"
 
@@ -71,7 +86,10 @@ Item {
     path: root.home + "/.local/state/omarchy/current/theme.name"
     watchChanges: true
     onFileChanged: reload()
-    onLoaded: root.themeName = text().trim()
+    onLoaded: {
+      root.themeName = text().trim()
+      root.reconcileAlertState()
+    }
     onLoadFailed: root.themeName = ""
   }
   // theme-set may replace the file rather than write it; poll as a backstop.
@@ -96,6 +114,434 @@ Item {
     onFileChanged: reload()
     onLoaded: root.readWorkspaceBlocks(text())
     onLoadFailed: root.readWorkspaceBlocks("")
+  }
+
+  FileView {
+    id: alertStateFile
+    path: root.home + "/.local/state/omarchy/lcars-toaster-red-alert.json"
+    blockLoading: true
+    atomicWrites: true
+    printErrors: true
+    onLoaded: root.readAlertState(text())
+    onLoadFailed: {
+      root.alertStateLoaded = true
+      root.alertStateInvalid = false
+      root.alertState = null
+      root.reconcileAlertState()
+    }
+  }
+
+  Process {
+    id: alertThemeProc
+    command: ["omarchy", "theme", "set", root.alertThemeTarget]
+    stdout: StdioCollector { id: alertThemeOutput; waitForEnd: true }
+    onExited: function(exitCode) { root.finishAlertThemeChange(exitCode) }
+  }
+  Process {
+    id: alertLockRequestProc
+    command: ["omarchy", "system", "lock"]
+    onExited: function(exitCode) {
+      if (exitCode !== 0) {
+        root.awaitingAlertUnlock = false
+        alertLockStatusTimer.stop()
+        alertLockTimeout.stop()
+        root.alertError = "LOCK REQUEST FAILED"
+        console.warn("LCARS Toaster could not request the Omarchy lock screen")
+      }
+    }
+  }
+  Process {
+    id: alertLockStatusProc
+    command: ["omarchy-shell", "lock", "status"]
+    stdout: StdioCollector { id: alertLockStatusOutput; waitForEnd: true }
+    onExited: function(exitCode) {
+      if (!root.awaitingAlertUnlock) return
+      if (exitCode !== 0) {
+        if (!root.alertLockPollFailed)
+          console.warn("LCARS Toaster could not read lock status")
+        root.alertLockPollFailed = true
+        root.alertError = "CHECKING AUTHENTICATION"
+        return
+      }
+
+      var raw = String(alertLockStatusOutput.text || "").trim()
+      if (raw.length === 0 || raw.length > 8192) {
+        root.alertLockPollFailed = true
+        root.alertError = "CHECKING AUTHENTICATION"
+        return
+      }
+
+      var status
+      try {
+        status = JSON.parse(raw)
+      } catch (error) {
+        if (!root.alertLockPollFailed)
+          console.warn("LCARS Toaster could not parse lock status")
+        root.alertLockPollFailed = true
+        root.alertError = "CHECKING AUTHENTICATION"
+        return
+      }
+      if (!status || typeof status.sessionLocked !== "boolean" || typeof status.secure !== "boolean") {
+        root.alertLockPollFailed = true
+        root.alertError = "CHECKING AUTHENTICATION"
+        return
+      }
+
+      root.alertLockPollFailed = false
+      if (status.sessionLocked || status.secure) {
+        root.alertLockObserved = true
+        alertLockTimeout.stop()
+        return
+      }
+      if (root.alertLockObserved) root.authenticatedAlertExit()
+    }
+  }
+  Timer {
+    id: alertLockStatusTimer
+    interval: 500
+    repeat: true
+    onTriggered: if (!alertLockStatusProc.running) alertLockStatusProc.running = true
+  }
+  Timer {
+    id: alertLockTimeout
+    interval: 15000
+    repeat: false
+    onTriggered: {
+      if (root.awaitingAlertUnlock && !root.alertLockObserved) {
+        root.awaitingAlertUnlock = false
+        alertLockStatusTimer.stop()
+        root.alertError = "LOCK SCREEN DID NOT START"
+      }
+    }
+  }
+
+  function validMonitorName(name) {
+    return typeof name === "string" && /^[A-Za-z0-9._-]{1,64}$/.test(name)
+  }
+  function monitorExists(name) {
+    var monitors = Hyprland.monitors.values
+    for (var i = 0; i < monitors.length; i++)
+      if (monitors[i].name === name) return true
+    return false
+  }
+  function monitorBlock(name, activeId) {
+    var block = root.workspaceBlocks[name]
+    if (block !== undefined && Number.isFinite(block) && block >= 0) return block
+    return activeId > 0 ? Math.floor((activeId - 1) / root.workspaceSlots) : 0
+  }
+  function workspaceExists(id) {
+    var workspaces = Hyprland.workspaces.values
+    for (var i = 0; i < workspaces.length; i++)
+      if (Number(workspaces[i].id) === id) return true
+    return false
+  }
+  function firstUnusedSlot(block) {
+    for (var slot = 2; slot <= root.workspaceSlots; slot++)
+      if (!root.workspaceExists(block * root.workspaceSlots + slot)) return slot
+    return -1
+  }
+  function buildAlertState() {
+    var monitors = Hyprland.monitors.values
+    if (!monitors || monitors.length === 0 || monitors.length > 16) {
+      alertError = "MONITOR LIST UNAVAILABLE"
+      return null
+    }
+
+    var internalName = ""
+    for (var i = 0; i < monitors.length; i++) {
+      var name = String(monitors[i].name || "")
+      if (/^(eDP|LVDS|DSI)(-|$)/i.test(name)) {
+        internalName = name
+        break
+      }
+    }
+    if (!root.validMonitorName(internalName)) {
+      alertError = "LAPTOP DISPLAY NOT FOUND"
+      return null
+    }
+
+    var focusedName = Hyprland.focusedMonitor ? String(Hyprland.focusedMonitor.name || "") : internalName
+    if (!root.validMonitorName(focusedName)) focusedName = internalName
+    var displays = []
+    for (var j = 0; j < monitors.length; j++) {
+      var monitor = monitors[j]
+      var monitorName = String(monitor.name || "")
+      var activeId = monitor.activeWorkspace ? Number(monitor.activeWorkspace.id) : -1
+      if (!root.validMonitorName(monitorName) || !Number.isFinite(activeId)
+          || Math.floor(activeId) !== activeId || activeId <= 0) {
+        alertError = "MONITOR WORKSPACE UNAVAILABLE"
+        return null
+      }
+
+      var block = root.monitorBlock(monitorName, activeId)
+      var slot = monitorName === internalName ? 1 : root.firstUnusedSlot(block)
+      if (slot < 1) {
+        alertError = "NO EMPTY EXTERNAL WORKSPACE"
+        return null
+      }
+      displays.push({ name: monitorName, originalId: activeId, block: block, targetSlot: slot })
+    }
+
+    alertError = ""
+    return {
+      version: 1,
+      phase: "entering",
+      originalTheme: "lcars-toaster",
+      internalMonitor: internalName,
+      focusedMonitor: focusedName,
+      displays: displays
+    }
+  }
+  function persistAlertState() {
+    if (!alertState) return false
+    var text = JSON.stringify(alertState)
+    if (text.length > 16384) {
+      alertError = "WORKSPACE STATE TOO LARGE"
+      console.warn("LCARS Toaster workspace state exceeds its size limit")
+      return false
+    }
+    alertStateFile.setText(text + "\n")
+    return true
+  }
+  function readAlertState(text) {
+    alertStateLoaded = true
+    alertStateInvalid = false
+    var raw = String(text || "")
+    if (raw.trim().length === 0) {
+      alertState = null
+      reconcileAlertState()
+      return
+    }
+    if (raw.length > 16384) {
+      alertStateInvalid = true
+      alertError = "WORKSPACE STATE INVALID"
+      console.warn("LCARS Toaster workspace state exceeds its size limit")
+      reconcileAlertState()
+      return
+    }
+
+    var parsed
+    try {
+      parsed = JSON.parse(raw)
+    } catch (error) {
+      alertStateInvalid = true
+      alertError = "WORKSPACE STATE INVALID"
+      console.warn("LCARS Toaster could not parse saved workspace state")
+      reconcileAlertState()
+      return
+    }
+    if (!parsed || parsed.version !== 1
+        || (parsed.phase !== "entering" && parsed.phase !== "active" && parsed.phase !== "exiting")
+        || parsed.originalTheme !== "lcars-toaster" || !Array.isArray(parsed.displays)
+        || parsed.displays.length > 16) {
+      alertStateInvalid = true
+      alertError = "WORKSPACE STATE INVALID"
+      console.warn("LCARS Toaster saved workspace state has an invalid shape")
+      reconcileAlertState()
+      return
+    }
+
+    var seen = []
+    var displays = []
+    for (var i = 0; i < parsed.displays.length; i++) {
+      var display = parsed.displays[i]
+      if (!display || !root.validMonitorName(display.name)
+          || seen.indexOf(display.name) !== -1
+          || typeof display.originalId !== "number" || !Number.isFinite(display.originalId)
+          || Math.floor(display.originalId) !== display.originalId || display.originalId <= 0
+          || typeof display.block !== "number" || !Number.isFinite(display.block)
+          || Math.floor(display.block) !== display.block || display.block < 0
+          || typeof display.targetSlot !== "number" || !Number.isFinite(display.targetSlot)
+          || Math.floor(display.targetSlot) !== display.targetSlot
+          || display.targetSlot < 1 || display.targetSlot > root.workspaceSlots) {
+        alertStateInvalid = true
+        alertError = "WORKSPACE STATE INVALID"
+        console.warn("LCARS Toaster saved workspace state has an invalid display entry")
+        reconcileAlertState()
+        return
+      }
+      seen.push(display.name)
+      displays.push({
+        name: display.name,
+        originalId: display.originalId,
+        block: display.block,
+        targetSlot: display.targetSlot
+      })
+    }
+
+    var focusedName = typeof parsed.focusedMonitor === "string" && root.validMonitorName(parsed.focusedMonitor)
+      ? parsed.focusedMonitor : ""
+    var internalName = typeof parsed.internalMonitor === "string" && root.validMonitorName(parsed.internalMonitor)
+      ? parsed.internalMonitor : ""
+    alertState = {
+      version: 1,
+      phase: parsed.phase,
+      originalTheme: "lcars-toaster",
+      internalMonitor: internalName,
+      focusedMonitor: focusedName,
+      displays: displays
+    }
+    alertError = ""
+    reconcileAlertState()
+  }
+  function startAlertThemeChange(name, action) {
+    if (name !== "lcars-toaster" && name !== root.alertThemeName) return
+    if (alertThemeProc.running) return
+    alertThemeTarget = name
+    alertThemeAction = action
+    alertError = ""
+    alertThemeFailed = false
+    alertThemeProc.running = true
+  }
+  function focusMonitor(name) {
+    if (!root.validMonitorName(name) || !root.monitorExists(name)) return
+    Hyprland.dispatch("hl.dsp.focus({ monitor = " + JSON.stringify(name) + " })")
+  }
+  function applyAlertTargets() {
+    if (!alertState || alertThemeProc.running) return
+    for (var i = 0; i < alertState.displays.length; i++) {
+      var display = alertState.displays[i]
+      if (!root.monitorExists(display.name)) {
+        console.warn("LCARS Toaster alert display is not connected: " + display.name)
+        continue
+      }
+      Hyprland.dispatch("o.workspaces.focus(" + display.targetSlot + ", " + JSON.stringify(display.name) + ")")
+    }
+    root.focusMonitor(alertState.focusedMonitor)
+    alertRecoveryStarted = true
+    alertState.phase = "active"
+    persistAlertState()
+  }
+  function restoreAlertWorkspaces(state) {
+    if (!state || !Array.isArray(state.displays)) return
+    for (var i = 0; i < state.displays.length; i++) {
+      var display = state.displays[i]
+      if (!root.monitorExists(display.name)) {
+        console.warn("LCARS Toaster cannot restore a disconnected display: " + display.name)
+        continue
+      }
+      root.focusMonitor(display.name)
+      Hyprland.dispatch("hl.dsp.focus({ workspace = " + JSON.stringify(String(display.originalId)) + " })")
+    }
+    root.focusMonitor(state.focusedMonitor)
+  }
+  function clearAlertState() {
+    alertStateFile.setText("")
+    alertState = null
+    alertStateLoaded = true
+    alertStateInvalid = false
+    alertRecoveryStarted = false
+    redAlertRequested = false
+    awaitingAlertUnlock = false
+    alertLockObserved = false
+    alertLockPollFailed = false
+    alertThemeFailed = false
+    alertError = ""
+  }
+  function completeAlertExit() {
+    root.restoreAlertWorkspaces(alertState)
+    root.clearAlertState()
+  }
+  function reconcileAlertState() {
+    if (!alertStateLoaded || !themeName || alertThemeProc.running || alertThemeFailed) return
+
+    if (!alertState) {
+      if (!redAlertTheme) return
+      redAlertRequested = true
+      if (alertStateInvalid) return
+      var freshState = root.buildAlertState()
+      if (!freshState) {
+        alertStateInvalid = true
+        return
+      }
+      alertState = freshState
+      persistAlertState()
+      alertRecoveryStarted = false
+      applyAlertTargets()
+      return
+    }
+
+    redAlertRequested = true
+    if (alertState.phase === "exiting") {
+      if (themeName === alertState.originalTheme) root.completeAlertExit()
+      else root.startAlertThemeChange(alertState.originalTheme, "exit")
+      return
+    }
+    if (themeName !== alertThemeName) {
+      root.startAlertThemeChange(alertThemeName, "enter")
+      return
+    }
+    if (!alertRecoveryStarted) root.applyAlertTargets()
+  }
+  function startRedAlert() {
+    if (redAlert || themeName !== "lcars-toaster" || alertThemeProc.running) return
+    var nextState = root.buildAlertState()
+    if (!nextState) {
+      console.warn("LCARS Toaster could not prepare Red Alert: " + alertError)
+      return
+    }
+    alertState = nextState
+    alertStateLoaded = true
+    alertStateInvalid = false
+    alertRecoveryStarted = false
+    redAlertRequested = true
+    if (!persistAlertState()) {
+      redAlertRequested = false
+      return
+    }
+    root.startAlertThemeChange(alertThemeName, "enter")
+  }
+  function requestAlertExit() {
+    if (!redAlert || awaitingAlertUnlock || alertThemeProc.running) return
+    if (!alertState) {
+      alertState = {
+        version: 1,
+        phase: "active",
+        originalTheme: "lcars-toaster",
+        internalMonitor: "",
+        focusedMonitor: "",
+        displays: []
+      }
+      alertStateLoaded = true
+      persistAlertState()
+    }
+    alertError = "AUTHENTICATE TO EXIT"
+    alertLockObserved = false
+    alertLockPollFailed = false
+    awaitingAlertUnlock = true
+    alertLockStatusTimer.start()
+    alertLockTimeout.start()
+    alertLockRequestProc.running = true
+  }
+  function authenticatedAlertExit() {
+    if (!awaitingAlertUnlock || !alertLockObserved) return
+    alertLockStatusTimer.stop()
+    alertLockTimeout.stop()
+    awaitingAlertUnlock = false
+    if (!alertState) return
+    alertState.phase = "exiting"
+    persistAlertState()
+    alertThemeFailed = false
+    root.reconcileAlertState()
+  }
+  function finishAlertThemeChange(exitCode) {
+    var action = alertThemeAction
+    alertThemeAction = ""
+    if (exitCode !== 0) {
+      alertThemeFailed = true
+      alertError = "THEME CHANGE FAILED"
+      console.warn("LCARS Toaster theme switch failed: " + action)
+      return
+    }
+    alertThemeFailed = false
+    if (action === "exit") {
+      root.completeAlertExit()
+    } else if (action === "enter") {
+      alertRecoveryStarted = false
+      root.applyAlertTargets()
+    } else {
+      root.reconcileAlertState()
+    }
   }
 
   // ---- Actions ------------------------------------------------------------
@@ -251,6 +697,7 @@ Item {
   Component.onCompleted: {
     pluginCatalogProc.running = true
     computerNameProc.running = true
+    root.reconcileAlertState()
   }
   function refreshSys() { if (!sysProc.running) sysProc.running = true }
   function togglePanel(pluginId) {
@@ -401,6 +848,7 @@ Item {
 
         // Show this monitor's workspaces, plus any that have moved onto it.
         readonly property var wsIds: {
+          if (root.redAlert) return scr.wsId > 0 ? [scr.wsId] : []
           var base = scr.workspaceBlock * root.workspaceSlots
           var ids = [base + 1, base + 2, base + 3, base + 4, base + 5]
           var guests = []
@@ -504,7 +952,7 @@ Item {
             spacing: root.gap
 
             Repeater {
-              model: scr.wins
+              model: root.redAlert ? [] : scr.wins
               delegate: Block {
                 required property var modelData
                 required property int index
@@ -521,7 +969,7 @@ Item {
             }
             // Empty workspace placeholder
             Block {
-              visible: scr.wins.length === 0
+              visible: !root.redAlert && scr.wins.length === 0
               Layout.preferredHeight: root.sh
               Layout.preferredWidth: 160
               dim: true
@@ -593,6 +1041,107 @@ Item {
           }
         }
 
+        PanelWindow {
+          id: redAlertCover
+          visible: root.redAlert
+          screen: scr.modelData
+          WlrLayershell.layer: WlrLayer.Top
+          WlrLayershell.namespace: "lcars-red-alert-cover"
+          WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+          anchors { top: true; right: true; bottom: true; left: true }
+          exclusionMode: ExclusionMode.Ignore
+          exclusiveZone: 0
+          color: "transparent"
+          mask: Region { Region { item: alertCurtain } }
+
+          Rectangle {
+            id: alertCurtain
+            x: root.lw
+            y: root.th
+            width: Math.max(0, parent.width - root.lw)
+            height: Math.max(0, parent.height - root.th - root.bh)
+            color: "#5b0713"
+
+            MouseArea {
+              anchors.fill: parent
+              acceptedButtons: Qt.AllButtons
+              onPressed: function(mouse) { mouse.accepted = true }
+              onClicked: function(mouse) { mouse.accepted = true }
+              onWheel: function(wheel) { wheel.accepted = true }
+            }
+
+            Rectangle {
+              width: Math.max(240, Math.min(540, parent.width - 64))
+              height: 224
+              anchors.centerIn: parent
+              color: "#fff4f5"
+              border.color: "#ef233c"
+              border.width: 5
+
+              Column {
+                anchors.fill: parent
+                anchors.margins: 24
+                spacing: 12
+
+                Row {
+                  width: parent.width
+                  height: 24
+                  spacing: 7
+
+                  Repeater {
+                    model: 3
+                    delegate: Rectangle {
+                      required property int index
+                      width: 14
+                      height: 6
+                      anchors.verticalCenter: parent.verticalCenter
+                      color: "#b20d24"
+                    }
+                  }
+                  Text {
+                    textFormat: Text.PlainText
+                    text: "ALERT CONDITION"
+                    color: "#b20d24"
+                    font.family: root.face
+                    font.pixelSize: 19
+                    font.bold: true
+                    font.letterSpacing: 2
+                  }
+                }
+
+                Rectangle { width: parent.width; height: 4; color: "#ef233c" }
+
+                Text {
+                  textFormat: Text.PlainText
+                  width: parent.width
+                  horizontalAlignment: Text.AlignHCenter
+                  text: "RED"
+                  color: "#b20d24"
+                  font.family: root.face
+                  font.pixelSize: 64
+                  font.bold: true
+                  font.letterSpacing: 8
+                }
+
+                Text {
+                  textFormat: Text.PlainText
+                  width: parent.width
+                  horizontalAlignment: Text.AlignHCenter
+                  wrapMode: Text.Wrap
+                  text: root.awaitingAlertUnlock ? "AUTHENTICATE TO RESTORE NORMAL OPERATIONS"
+                    : root.alertError !== "" ? root.alertError
+                    : "ALL STATIONS STANDBY"
+                  color: "#5b0713"
+                  font.family: root.face
+                  font.pixelSize: 15
+                  font.bold: true
+                  font.letterSpacing: 0.8
+                }
+              }
+            }
+          }
+        }
+
         // ---------------- BOTTOM BAND ----------------
         PanelWindow {
           id: bottomBand
@@ -620,6 +1169,50 @@ Item {
               c.beginPath(); c.moveTo(0, height); c.lineTo(width, height)
               c.arc(width, 0, width, Math.PI / 2, Math.PI, false)
               c.closePath(); c.fill()
+            }
+          }
+          Rectangle {
+            id: redAlertButton
+            property color base: root.redAlert ? "#fff0f2" : "#b20d24"
+            x: 8; y: 1; width: root.lw - 16; height: 18
+            color: redAlertButtonArea.containsMouse ? Qt.lighter(base, 1.12) : base
+            border.color: root.redAlert ? "#b20d24" : "#fff0f2"
+            border.width: 1
+
+            Repeater {
+              model: root.redAlert ? 3 : 1
+              delegate: Rectangle {
+                required property int index
+                x: 4 + index * 6
+                y: 4
+                width: 4
+                height: 10
+                color: root.redAlert ? "#b20d24" : "#fff0f2"
+              }
+            }
+            Text {
+              anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
+              anchors.leftMargin: 25
+              anchors.rightMargin: 3
+              textFormat: Text.PlainText
+              elide: Text.ElideRight
+              text: root.alertError !== "" ? "ALERT ERROR"
+                : root.awaitingAlertUnlock ? "AUTH TO EXIT"
+                : root.redAlert ? "ALERT CONDITION RED" : "RED ALERT"
+              color: root.redAlert ? "#b20d24" : "#fff0f2"
+              font.family: root.face
+              font.pixelSize: 9
+              font.bold: true
+              font.letterSpacing: 0.3
+              verticalAlignment: Text.AlignVCenter
+            }
+            MouseArea {
+              id: redAlertButtonArea
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              acceptedButtons: Qt.LeftButton
+              onClicked: root.redAlert ? root.requestAlertExit() : root.startRedAlert()
             }
           }
           Label {
@@ -719,7 +1312,8 @@ Item {
               color: root.cL
               Label {
                 anchors { right: parent.right; top: parent.top; rightMargin: 8; topMargin: 4 }
-                text: String(Hyprland.toplevels.values.length).padStart(2, "0") + " PROC"
+                text: root.redAlert ? "ALERT ACTIVE"
+                  : String(Hyprland.toplevels.values.length).padStart(2, "0") + " PROC"
               }
             }
           }
